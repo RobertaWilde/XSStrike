@@ -10,6 +10,23 @@ proxies = {'http': 'http://0.0.0.0:8080', 'https': 'http://0.0.0.0:8080'}
 
 minEfficiency = 90  # payloads below this efficiency will not be displayed
 
+# Context-aware payload adaptation
+# Efficiency (0-100) reported by the reflection checker for a control char.
+fullEfficiency = 100      # the breaker reaches the reflection untouched
+partialEfficiency = 90    # the breaker reaches the reflection in a softened form (e.g. backslash escaped quote)
+minBreakerEfficiency = 83  # below this value a breaker is considered filtered
+fallbackConfidence = 3    # confidence bucket reserved for degraded, unverified fallback vectors
+
+# Inert probes used only when no executable adaptation is possible. They never
+# contain any markup/JS syntax on their own, so they cannot turn into a popup.
+fallbackProbes = (
+    'xsstrike-probe-1929',
+    'xsstrike-probe-7401',
+)
+
+# Contexts that htmlParser is able to classify reliably.
+knownContexts = ('html', 'attribute', 'script', 'comment')
+
 delay = 0  # default delay between http requests
 threadCount = 10  # default number of threads
 timeout = 10  # default number of http request timeout

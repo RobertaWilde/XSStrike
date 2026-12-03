@@ -8,12 +8,13 @@ import core.config
 from core.config import xsschecker, minEfficiency
 from core.dom import dom
 from core.filterChecker import filterChecker
-from core.generator import generator
+from core.generator import generator_with_metadata
 from core.htmlParser import htmlParser
 from core.requester import requester
 from core.utils import getUrl, getParams, getVar
 from core.wafDetector import wafDetector
 from core.log import setup_logger
+from core.config import fallbackConfidence
 
 logger = setup_logger(__name__)
 
@@ -78,7 +79,20 @@ def scan(target, paramData, encoding, headers, delay, timeout, skipDOM, skip):
             url, paramsCopy, headers, GET, delay, occurences, timeout, encoding)
         logger.debug('Scan efficiencies: {}'.format(efficiencies))
         logger.run('Generating payloads')
-        vectors = generator(occurences, response.text)
+        vectors, adaptation = generator_with_metadata(occurences, response.text)
+        undetermined = [meta for meta in adaptation.values()
+                        if not meta['determined']]
+        degraded = [meta for meta in adaptation.values()
+                    if meta['status'] == 'fallback' and meta['determined']]
+        if undetermined:
+            logger.warning(
+                'Undetermined injection context at %i reflection(s); '
+                'only inert fallback probes will be sent.' % len(undetermined))
+        if degraded:
+            logger.warning(
+                'Context adaptation degraded at %i reflection(s); required '
+                'breakers are filtered, fallback probes are unverified.'
+                % len(degraded))
         total = 0
         for v in vectors.values():
             total += len(v)
@@ -102,7 +116,15 @@ def scan(target, paramData, encoding, headers, delay, timeout, skipDOM, skip):
                     for i in range(len(occurences)):
                         efficiencies.append(0)
                 bestEfficiency = max(efficiencies)
-                if bestEfficiency == 100 or (vect[0] == '\\' and bestEfficiency >= 95):
+                isFallback = confidence <= fallbackConfidence
+                if isFallback:
+                    if bestEfficiency > minEfficiency:
+                        logger.red_line()
+                        logger.good('Fallback probe reflected: %s' % loggerVector)
+                        logger.info('Efficiency: %i' % bestEfficiency)
+                        logger.info('Confidence: %i (degraded, not exploitable)'
+                                    % confidence)
+                elif bestEfficiency == 100 or (vect[0] == '\\' and bestEfficiency >= 95):
                     logger.red_line()
                     logger.good('Payload: %s' % loggerVector)
                     logger.info('Efficiency: %i' % bestEfficiency)

@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid65654",
+  "B": "/home/dev/feedback/uid65654",
+  "sha": "f6b13d1beb30c4c8f4a52f981a3591cb6f3d2064",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "s0md3v",
+    "repo": "XSStrike",
+    "sha": "f6b13d1beb30c4c8f4a52f981a3591cb6f3d2064"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "XSStrike",
+    "cloneUrl": "https://github.com/RobertaWilde/XSStrike.git"
+  },
+  "at": "2026-12-03T00:57:18.138Z"
+}

@@ -5,10 +5,11 @@ import core.config
 from core.colors import green, end
 from core.config import xsschecker
 from core.filterChecker import filterChecker
-from core.generator import generator
+from core.generator import generator_with_metadata
 from core.htmlParser import htmlParser
 from core.requester import requester
 from core.log import setup_logger
+from core.config import fallbackConfidence
 
 logger = setup_logger(__name__)
 
@@ -45,9 +46,17 @@ def crawl(scheme, host, main_url, form, blindXSS, blindPayload, headers, delay, 
                             positions = occurences.keys()
                             occurences = filterChecker(
                                 url, paramsCopy, headers, GET, delay, occurences, timeout, encoding)
-                            vectors = generator(occurences, response.text)
+                            vectors, adaptation = generator_with_metadata(
+                                occurences, response.text)
+                            if any(not meta['determined']
+                                   for meta in adaptation.values()):
+                                logger.warning(
+                                    'Undetermined injection context on %s' % url)
                             if vectors:
-                                for confidence, vects in vectors.items():
+                                for confidence, vects in sorted(
+                                        vectors.items(), reverse=True):
+                                    if confidence <= fallbackConfidence:
+                                        continue
                                     try:
                                         payload = list(vects)[0]
                                         logger.vuln('Vulnerable webpage: %s%s%s' %
